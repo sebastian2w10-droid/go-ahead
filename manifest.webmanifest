@@ -1,0 +1,22 @@
+{
+  "name": "Go Ahead!",
+  "short_name": "Go Ahead!",
+  "description": "Mis finanzas con cara",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#03195B",
+  "theme_color": "#03195B",
+  "icons": [
+    { "src": "icons/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icono-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Anotar algo", "short_name": "Anotar", "url": "./?ir=anotar", "icons": [{ "src": "icons/icono-192.png", "sizes": "192x192" }] },
+    { "name": "¿Me lo puedo permitir?", "short_name": "¿Me alcanza?", "url": "./?ir=permitir", "icons": [{ "src": "icons/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Finanzas", "url": "./?ir=finanzas", "icons": [{ "src": "icons/icono-192.png", "sizes": "192x192" }] }
+  ]
+}
