@@ -212,14 +212,14 @@
     return `<div class="pantalla">
       <div class="saludo"><div class="cara" id="cI" style="width:72px"></div><div><h1>${frase}</h1><span class="lbl" style="font-weight:600">${fechaLarga(c.h)}</span></div></div>
       <button class="semana box" data-ir="racha" style="color:#fff"><div class="dias">${dias}</div><span class="u" style="font-weight:800;font-size:20px;letter-spacing:.5px">¡RACHA!${c.rachaHoy ? ' ' + c.rachaHoy + (c.rachaHoy === 1 ? ' día' : ' días') : ''}</span></button>
-      <div class="dios"><span>Siempre<br>con Dios</span><img src="assets/personaje_gafas2.png" alt=""></div>
+      <div class="dios"><span>Siempre<br>con Dios</span><div class="dios-cara" id="cDios"></div></div>
       <div class="card box pronto" aria-disabled="true"><h2>Universidad<small>Muy pronto</small></h2></div>
       <button class="card box" data-ir="finanzas"><h2>¡Finanzas!<small>${plata(c.saldo)}</small></h2>${IC.flecha}</button>
       <div class="card box pronto" aria-disabled="true"><h2>Objetivos<small>Muy pronto</small></h2></div>
       ${redTxt()}
       ${barra(true)}</div>`;
   };
-  P.inicio.despues = () => { const c = calc(); caraEn('#cI', { pct: c.pct }); };
+  P.inicio.despues = () => { const c = calc(); caraEn('#cI', { pct: c.pct }); if ($('#cDios')) window.CaraRisa($('#cDios')); };
 
   P.finanzas = () => {
     const c = calc();

@@ -1,6 +1,6 @@
 // Fondo animado de toda la app (y de la bienvenida): los 7 mesh gradients de GOA-INTENTO que se transforman uno en otro.
 // Ajustes elegidos: modo "Fondos que se transforman", pausa 1.0 s, transición 2.0 s,
-// velocidad 2.2×, amplitud 2.0×, grano 9 (animado) y borde glass.
+// velocidad 2.2×, amplitud 2.0× y grano 9 (animado).
 window.FondoAnimado = function (pantalla) {
   const S = { hold: 1.0, tr: 2.0, sp: 2.2, am: 2.0, gr: 0.09, ga: true };
   const P = { K: '#03195B', D: '#0B2CB1', N: '#0B2CB1', B: '#1951FC', L: '#3781FC', C: '#CBE9FD' };
@@ -14,8 +14,7 @@ window.FondoAnimado = function (pantalla) {
     ['KKKKK', 'DDNDD', 'NBBBN', 'BLCLB', 'LCCCL']  // Prueba 5 · aurora abajo
   ];
   const cv = document.createElement('canvas'); cv.className = 'bv-fondo'; cv.setAttribute('aria-hidden', 'true');
-  const glass = document.createElement('div'); glass.className = 'bv-glass';
-  pantalla.prepend(cv); pantalla.insertBefore(glass, pantalla.querySelector('.bv-fade'));
+  pantalla.prepend(cv);
   const gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false });
   if (!gl) { cv.remove(); return; } // sin WebGL queda el degradado de estilos.css
   const vs = 'attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;v.y=1.-v.y;gl_Position=vec4(a,0,1);}';

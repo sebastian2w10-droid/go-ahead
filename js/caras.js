@@ -135,3 +135,39 @@
   requestAnimationFrame(loop);
   window.Cara = Cara;
 })();
+
+// Cara con Gafas 2 riéndose sin parar, igual que la risa de la bienvenida.
+window.CaraRisa = function (cont) {
+  const { el, box, tf, R } = window.caraUtil;
+  const f = window.CARAS[0], G = f.gafas2;
+  const sv = el('svg', { viewBox: '-240 -250 480 430', 'aria-hidden': 'true', class: 'cara-svg' }, cont);
+  sv.style.overflow = 'visible';
+  const { clip, P } = window.caraBuilder(sv);
+  const root = el('g', {}, sv), body = el('g', {}, root);
+  P({ d: f.cara.d, f: '#ffffff' }, body);
+  const fc = el('g', { 'clip-path': clip(f.cara.d) }, body); f.faceclip.forEach(x => P(x, fc));
+  P({ d: f.cara.d, s: '#000', w: f.cara.w }, body);
+  const m = el('g', {}, body); const mp = box(f.boca.d);
+  P(f.boca, m); const bi = el('g', { 'clip-path': clip(f.boca.d) }, m); f.clips.boca.forEach(x => P(x, bi)); P({ d: f.boca.d, s: '#000', w: f.boca.w }, m); f.mouthtop.forEach(x => P(x, m));
+  const hair = el('g', {}, body); f.hairdet.forEach(x => P(x, hair));
+  const gg = el('g', {}, body); const gp = box(f.gafas.d, true);
+  el('path', { d: G.forma.d, fill: '#000' }, gg);
+  const a2 = el('g', { 'clip-path': clip(G.forma.d) }, gg); P(G.zona, a2); const z2 = el('g', { 'clip-path': clip(G.zona.d) }, a2); G.clip.forEach(x => P(x, z2));
+  const sh = el('path', { d: 'M-14 -140L14 -140L44 140L16 140Z', fill: '#fff', opacity: .85, transform: 'translate(999 0)' }, a2);
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let t = 0, last = performance.now(), phM = 0, phH = 0, phR = 0;
+  function frame(now) {
+    if (!sv.isConnected) return;
+    const dt = quieto ? 0 : Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+    phM += dt * 20; phH += dt * 9; phR += dt * 4.5;
+    const l = 0.5 + 0.5 * Math.sin(phM), hb = Math.abs(Math.sin(phH));
+    const mo = 1 + 0.28 * l, mx = 1 + 0.06 * l, hop = -8.5 * hb, gy = -5 * hb;
+    const shx = 1.6 * Math.sin(t * 41), rot = 6 * Math.sin(phR), br = Math.sin(t * 5) * 0.012;
+    root.setAttribute('transform', `translate(${shx.toFixed(2)} ${hop.toFixed(1)}) translate(0 ${R}) rotate(${rot.toFixed(2)}) scale(1 ${(1 + br).toFixed(4)}) translate(0 ${-R})`);
+    m.setAttribute('transform', tf(mp[0], mp[1], 0, 0, 0, mx, mo));
+    gg.setAttribute('transform', tf(gp[0], gp[1], 0, gy, 0, 1, 1));
+    const ph = (t % 2.5) / 0.35; sh.setAttribute('transform', `translate(${ph < 1 ? -260 + ph * 520 : 999} 0)`);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+};
