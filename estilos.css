@@ -205,8 +205,6 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 @media (prefers-reduced-motion:reduce){.confeti{animation:none}}
 .in-hora{background:none;border:0;color:#fff;font-weight:800;font-size:15px;color-scheme:dark}
 .reloj{width:36px;height:36px;flex:none;border-radius:50%;border:0;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
-.anotar-rapido{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:14px 18px;border:0;border-radius:24px;background:#fff;color:#1951FC;font-family:Unbounded,sans-serif;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 0 18px rgba(55,129,252,.5);flex:none}
-.anotar-rapido span{display:flex}.anotar-rapido svg{width:24px;height:24px}
 .toast-x{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 8px 8px 20px;white-space:nowrap;max-width:none;left:20px;right:20px;transform:none;animation:none}
 .toast-x button{border:0;border-radius:999px;background:#1951FC;color:#fff;font:inherit;font-weight:800;padding:8px 14px;cursor:pointer}
 .btn-semana{align-self:flex-start;display:flex;align-items:center;gap:6px;min-height:44px;margin-top:4px;padding:0 18px;border:0;border-radius:999px;background:#fff;color:#1951FC;font-family:Unbounded,sans-serif;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 0 14px rgba(55,129,252,.45)}
