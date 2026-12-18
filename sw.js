@@ -1,6 +1,6 @@
 // Guarda la app en el celular para que abra sin internet
 const V = 'goahead-v1';
-const BASE = ['./', 'index.html', 'estilos.css', 'manifest.webmanifest', 'js/caras-datos.js', 'js/caras.js', 'js/intro.js', 'js/app.js', 'assets/fondo.jpg', 'assets/personaje_gafas2.png', 'icons/icono-192.png'];
+const BASE = ['./', 'index.html', 'estilos.css', 'manifest.webmanifest', 'js/caras-datos.js', 'js/caras.js', 'js/fondo.js', 'js/intro.js', 'js/app.js', 'assets/fondo.jpg', 'assets/personaje_gafas2.png', 'icons/icono-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(BASE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
