@@ -213,9 +213,9 @@
       <div class="saludo"><div class="cara" id="cI" style="width:72px"></div><div><h1>${frase}</h1><span class="lbl" style="font-weight:600">${fechaLarga(c.h)}</span></div></div>
       <button class="semana box" data-ir="racha" style="color:#fff"><div class="dias">${dias}</div><span class="u" style="font-weight:800;font-size:20px;letter-spacing:.5px">¡RACHA!${c.rachaHoy ? ' ' + c.rachaHoy + (c.rachaHoy === 1 ? ' día' : ' días') : ''}</span></button>
       <div class="dios"><span>Siempre<br>con Dios</span><div class="dios-cara" id="cDios"></div></div>
-      <div class="card box pronto" aria-disabled="true"><h2>Universidad<small>Muy pronto</small></h2></div>
+      <button class="card box" data-ir="universidad"><h2>Universidad<small>${esc(X.resumen().uni)}</small></h2>${IC.flecha}</button>
       <button class="card box" data-ir="finanzas"><h2>¡Finanzas!<small>${plata(c.saldo)}</small></h2>${IC.flecha}</button>
-      <div class="card box pronto" aria-disabled="true"><h2>Objetivos<small>Muy pronto</small></h2></div>
+      <button class="card box" data-ir="objetivos"><h2>Objetivos<small>${esc(X.resumen().obj)}</small></h2>${IC.flecha}</button>
       ${redTxt()}
       ${barra(true)}</div>`;
   };
@@ -431,6 +431,9 @@
 
   // ---------------- Router ----------------
   const vista = {};
+  // Universidad y Objetivos (js/universidad-objetivos.js)
+  const X = window.GAExtras({ esc, LS, IC, top, barra, toast, pedir, ir: r => ir(r), rerender: () => render(), hoyIso, sumaDias, deIso, isoDe, uid, vista });
+  Object.assign(P, X.P);
   let actual = '';
   function ruta() { return (location.hash.slice(1) || 'inicio').split('?')[0]; }
   function ir(r) { if (r === 'back') { if (history.length > 1 && actual !== 'inicio') history.back(); else location.hash = 'inicio'; return; } location.hash = r; }
@@ -454,6 +457,7 @@
 
   // ---------------- Acciones ----------------
   app.addEventListener('submit', async e => {
+    if (e.target.dataset.xform) { e.preventDefault(); return X.submit(e.target); }
     if (e.target.id !== 'fcon') return; e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
     const nuevo = { url: f.url.trim(), pin: f.pin.trim() };
@@ -464,10 +468,11 @@
   });
 
   app.addEventListener('click', async e => {
-    const t = e.target.closest('[data-ir],[data-acc],[data-tipo],[data-cat],[data-regalo],[data-editar],[data-filtro],[data-mes],[data-meta],[data-cerrar],[data-fijo]');
+    const t = e.target.closest('[data-ir],[data-acc],[data-tipo],[data-cat],[data-regalo],[data-editar],[data-filtro],[data-mes],[data-meta],[data-cerrar],[data-fijo],[data-x]');
     if (!t || t.disabled) return;
     const d = t.dataset;
-    if (d.ir) { if (d.ir === 'anotar') form = null; return ir(d.ir); }
+    if (d.ir) { if (d.ir === 'anotar') form = null; if (d.ir === 'nuevaEntrega') vista.ne = null; return ir(d.ir); }
+    if (d.x) return X.click(d);
     if (d.tipo) { form.tipo = d.tipo; form.categoria = ''; form.regalo = false; return rerender(); }
     if (d.cat) { form.categoria = d.cat; document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === t)); return; }
     if ('regalo' in d) { form.regalo = !form.regalo; return rerender(); }
