@@ -160,6 +160,16 @@
 
   // ---------------- UI comunes ----------------
   function toast(t) { const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 2600); }
+  // Cara según el precio (rangos fijos): feliz hasta $2.000, seria hasta $8.000,
+  // molesta hasta $15.000 y furiosa de ahí en adelante.
+  // Si el precio pasa la plata que de verdad tengo (saldo), furiosa al máximo.
+  function caraPorPrecio(cara, v, quedaHoy, quedaMes, p, saldo) {
+    if (v > saldo) cara.set(Math.max(130, p));
+    else if (v <= 2000) cara.estado('feliz');
+    else if (v <= 8000) cara.estado('seria');
+    else if (v <= 15000) cara.estado('molesta');
+    else cara.estado('furiosa');
+  }
   function caraEn(sel, opts) { const c = $(sel); if (!c) return null; return new window.Cara(c, opts); }
   const top = (titulo, sub) => `<div class="top"><button class="volver box" data-ir="back" aria-label="Volver">${IC.volver}</button><div class="tit"><h1>${titulo}</h1><span class="lbl" style="font-weight:600">${sub}</span></div></div>`;
   const barra = activo => `<nav class="barra box"><button class="nav" data-ir="ajustes" aria-label="Ajustes y perfil">${IC.perfil}</button><button class="nav casa ${activo ? 'on' : ''}" data-ir="inicio" aria-label="Inicio">${IC.casa(activo ? '#1951FC' : '#fff')}</button><button class="nav" data-ir="ajustes" aria-label="Ajustes">${IC.ajustes}</button></nav>`;
@@ -170,11 +180,13 @@
       const v = document.createElement('div'); v.className = 'velo';
       v.innerHTML = `<form class="hoja" role="dialog" aria-modal="true" aria-label="${esc(titulo)}"><h2>${esc(titulo)}</h2>${campos.map(c => c.type === 'select'
         ? `<label class="lbl">${esc(c.label)}</label><div class="campo box"><select name="${c.name}">${c.opciones.map(o => `<option ${o === c.value ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`
-        : `<label class="lbl" for="p_${c.name}">${esc(c.label)}</label><div class="campo box"><input id="p_${c.name}" name="${c.name}" type="${c.type || 'text'}" ${c.type === 'number' ? 'inputmode="numeric" min="0"' : ''} value="${esc(c.value ?? '')}" placeholder="${esc(c.ph || '')}" ${c.req === false ? '' : 'required'}></div>`).join('')}
+        : `<label class="lbl" for="p_${c.name}">${esc(c.label)}</label><div class="campo box"><input id="p_${c.name}" name="${c.name}" type="${c.type === 'plata' ? 'text' : (c.type || 'text')}" ${c.type === 'number' ? 'inputmode="numeric" min="0"' : ''}${c.type === 'plata' ? ' inputmode="numeric" autocomplete="off" data-plata' : ''} value="${esc(c.type === 'plata' ? (c.value ? plata(c.value) : '') : (c.value ?? ''))}" placeholder="${esc(c.type === 'plata' ? (c.ph ? plata(c.ph) : '$ 0') : (c.ph || ''))}" ${c.req === false ? '' : 'required'}></div>`).join('')}
         <button class="btn" type="submit">${esc(boton)}</button>${borrar ? '<button type="button" class="btn-borrar" data-b>Borrar</button>' : ''}<button type="button" class="btn-borrar" style="color:#CBE9FD" data-c>Cancelar</button></form>`;
       document.body.appendChild(v);
       const f = v.querySelector('form'); const fin = r => { v.remove(); res(r); };
-      f.onsubmit = e => { e.preventDefault(); fin(Object.fromEntries(new FormData(f))); };
+      // montos con $ y puntos de miles mientras escribo
+      f.querySelectorAll('[data-plata]').forEach(i => i.addEventListener('input', () => { const n = +i.value.replace(/\D/g, '') || 0; i.value = n ? plata(n) : ''; }));
+      f.onsubmit = e => { e.preventDefault(); const r = Object.fromEntries(new FormData(f)); f.querySelectorAll('[data-plata]').forEach(i => { r[i.name] = i.value.replace(/\D/g, ''); }); fin(r); };
       v.querySelector('[data-c]').onclick = () => fin(null);
       if (borrar) v.querySelector('[data-b]').onclick = () => fin('borrar');
       v.onclick = e => { if (e.target === v) fin(null); };
@@ -276,8 +288,13 @@
       const v = leer(); form.monto = v || '';
       if (cP) {
         const c = calc(); const base = c.gastadoMes - (form.fila && form.antes && form.antes.fecha.slice(0, 7) === c.mes && form.tipo === 'Gasto' ? form.antes.monto : 0);
-        const p = c.pres ? (base + (form.fecha.slice(0, 7) === c.mes && form.categoria !== 'Ahorro' ? v : 0)) / c.pres * 100 : 0;
-        cP.set(p); prev.textContent = v ? `Quedaría en ${Math.round(p)} % del presupuesto` : '';
+        const cuenta = form.fecha.slice(0, 7) === c.mes && form.categoria !== 'Ahorro';
+        const p = c.pres ? (base + (cuenta ? v : 0)) / c.pres * 100 : 0;
+        const saldo = c.saldo + (form.fila && form.antes && form.tipo === 'Gasto' ? form.antes.monto : 0);
+        if (v && cuenta) caraPorPrecio(cP, v, c.quedaHoy + (form.fila && form.antes && form.antes.fecha === c.h && form.tipo === 'Gasto' ? form.antes.monto : 0), c.pres - base, p, saldo);
+        else if (v > saldo) cP.set(Math.max(130, p));
+        else cP.set(p);
+        prev.textContent = !v ? '' : v > saldo ? `No tengo esa plata: me faltan ${plata(v - Math.max(0, saldo))}` : `Quedaría en ${Math.round(p)} % del presupuesto`;
       }
     };
     inp.addEventListener('input', () => { const v = leer(); inp.value = v ? plata(v) : ''; actualizar(); });
@@ -364,9 +381,10 @@
     const i = $('#pm'), a = $('#pr1'), b = $('#pr2');
     i.addEventListener('input', () => {
       const v = +i.value.replace(/\D/g, '') || 0; i.value = v ? plata(v) : '';
-      const p = c.pres ? (c.gastadoMes + v) / c.pres * 100 : 0; cara.set(v ? p : c.pct);
+      const p = c.pres ? (c.gastadoMes + v) / c.pres * 100 : 0; if (v) caraPorPrecio(cara, v, c.quedaHoy, c.pres - c.gastadoMes, p, c.saldo); else if (v > c.saldo) cara.set(Math.max(130, p)); else cara.set(c.pct);
       if (!v) { a.textContent = 'Escribe el precio'; return; }
-      if (v <= c.quedaHoy) { a.textContent = '¡Sí, me alcanza!'; b.textContent = `Me quedarían ${plata(c.quedaHoy - v)} para hoy y el mes quedaría en ${Math.round(p)} %.`; }
+      if (v > c.saldo) { a.textContent = 'No tengo esa plata'; b.textContent = `Tengo ${plata(Math.max(0, c.saldo))} y me faltarían ${plata(v - Math.max(0, c.saldo))}.`; }
+      else if (v <= c.quedaHoy) { a.textContent = '¡Sí, me alcanza!'; b.textContent = `Me quedarían ${plata(c.quedaHoy - v)} para hoy y el mes quedaría en ${Math.round(p)} %.`; }
       else if (c.gastadoMes + v <= c.pres) { a.textContent = 'Me alcanza, pero me paso de lo de hoy'; b.textContent = `Me pasaría ${plata(v - Math.max(0, c.quedaHoy))} de lo de hoy. El mes quedaría en ${Math.round(p)} %.`; }
       else { a.textContent = 'Mejor no: me paso del mes'; b.textContent = `Me pasaría ${plata(c.gastadoMes + v - c.pres)} del presupuesto (${Math.round(p)} %).`; }
       vista.precio = v;
@@ -485,14 +503,14 @@
     if (a === 'comprar') { nuevoForm(); form.monto = vista.precio || ''; location.hash = 'anotar'; return; }
     if (a === 'guardarMeta') {
       const m = (datos.metas || [])[vista.meta || 0];
-      const r = await pedir({ titulo: 'Guardar para ' + m.nombre, campos: [{ name: 'monto', label: '¿Cuánto guardo?', type: 'number', ph: '20000' }], boton: 'Guardar' });
+      const r = await pedir({ titulo: 'Guardar para ' + m.nombre, campos: [{ name: 'monto', label: '¿Cuánto guardo?', type: 'plata', ph: '20000' }], boton: 'Guardar' });
       if (!r || !+r.monto) return;
       hacer('meta_guardar', { fila: m.fila, nombre: m.nombre, monto: +r.monto, fecha: hoyIso() }); toast('¡Guardado para la meta!'); rerender(); return;
     }
     if (a === 'retoIni') { LS.set('reto', { inicio: hoyIso() }); toast('¡Reto empezado! Hoy no gasto nada.'); return rerender(); }
     if (a === 'retoFin') { LS.set('reto', null); return rerender(); }
     if (a === 'presupuesto') {
-      const r = await pedir({ titulo: 'Presupuesto mensual', campos: [{ name: 'valor', label: '¿Cuánto quiero gastar al mes?', type: 'number', value: datos.presupuesto }], boton: 'Guardar' });
+      const r = await pedir({ titulo: 'Presupuesto mensual', campos: [{ name: 'valor', label: '¿Cuánto quiero gastar al mes?', type: 'plata', value: datos.presupuesto }], boton: 'Guardar' });
       if (!r || !(+r.valor >= 0)) return;
       hacer('presupuesto', { valor: +r.valor }); toast('Presupuesto actualizado'); return rerender();
     }
@@ -505,7 +523,7 @@
     const r = await pedir({
       titulo: f ? 'Gasto fijo' : 'Nuevo gasto fijo', borrar: !!(f && f.fila), boton: 'Guardar', campos: [
         { name: 'nombre', label: 'Nombre', value: f ? f.nombre : '', ph: 'Plan del celular' },
-        { name: 'monto', label: 'Monto', type: 'number', value: f ? f.monto : '' },
+        { name: 'monto', label: 'Monto', type: 'plata', value: f ? f.monto : '' },
         { name: 'dia', label: 'Día del mes', type: 'number', value: f ? f.dia : 1 },
         { name: 'categoria', label: 'Categoría', type: 'select', value: f ? f.categoria : 'Celular e internet', opciones: datos.categorias.gastos },
         { name: 'activo', label: '¿Activo?', type: 'select', value: f && !f.activo ? 'No' : 'Sí', opciones: ['Sí', 'No'] }

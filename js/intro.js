@@ -3,6 +3,7 @@ window.Intro = function (pantalla, alTerminar) {
   const { el, box, cl, spring, tf, R } = window.caraUtil;
   const f = window.CARAS[0], G = f.gafas2;
   pantalla.innerHTML = '<div class="bv-glow"></div><svg class="bv-stage" viewBox="-195 -330 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="bv-logo">' + window.LOGO_SVG + '</div><div class="bv-tap">Toca para empezar</div><div class="bv-fade"></div>';
+  if (window.FondoAnimado) window.FondoAnimado(pantalla);
   const sv = pantalla.querySelector('svg'), glow = pantalla.querySelector('.bv-glow'), logo = pantalla.querySelector('.bv-logo'), tap = pantalla.querySelector('.bv-tap'), fade = pantalla.querySelector('.bv-fade');
   const { clip, P } = window.caraBuilder(sv);
   const S = 0.82;
