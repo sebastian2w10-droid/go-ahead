@@ -40,7 +40,7 @@ a{color:inherit}
 .card.pronto{opacity:.55;cursor:default}
 .dios{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 -6px}
 .dios span{font:700 15px/1.25 Unbounded,sans-serif;text-align:center}
-.dios img{width:54px;transform:scaleX(-1)}
+.dios-cara{width:66px;aspect-ratio:480/430;flex:none}
 
 nav.barra{margin-top:auto;border-radius:28px;padding:8px 26px;display:flex;align-items:center;justify-content:space-between;flex:none}
 .nav{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;background:none;border:0;padding:0}
@@ -143,7 +143,6 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 /* Bienvenida */
 #bienvenida{position:fixed;inset:0;margin:auto;z-index:50;cursor:pointer;background:radial-gradient(120% 70% at 50% 35%,#3781FC 0%,#1951FC 35%,#0a2a9e 70%,#03195B 100%)}
 .bv-fondo{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-.bv-glass{position:absolute;inset:1.2%;border-radius:38px;border:1.6px solid rgba(203,233,253,.55);box-shadow:inset 0 0 22px rgba(203,233,253,.2);pointer-events:none}
 .bv-glow{position:absolute;inset:0;background:radial-gradient(60% 40% at 50% 38%,rgba(203,233,253,.9),rgba(55,129,252,0) 70%);opacity:0;pointer-events:none}
 .bv-stage{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .bv-logo{position:absolute;left:50%;top:59%;width:87%;transform:translate(-50%,0) scale(0);transform-origin:50% 50%}
