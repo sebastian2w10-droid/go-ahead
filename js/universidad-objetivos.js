@@ -51,6 +51,19 @@ window.GAExtras = function (h) {
     return { si, total };
   }
 
+  // ---------------- Racha: Universidad y Objetivos ----------------
+  // Universidad: si ese día vence una entrega, cuenta cuando marco al menos una entrega como lista ese día.
+  // Objetivos: si ese día me toca algún hábito o tengo un pendiente para ese día, cuenta cuando cumplo un hábito o tacho un pendiente ese día.
+  // Si en un área no hay nada que hacer ese día, esa área cuenta como cumplida.
+  function cumpleDia(f) {
+    const listaAntes = e => e.hecha && (!e.hechaEn || e.hechaEn < f);
+    const uniHay = U.entregas.some(e => e.fecha === f && !listaAntes(e));
+    const uniOk = !uniHay || U.entregas.some(e => e.hecha && e.hechaEn === f);
+    const objHay = O.objetivos.some(o => tocaHoy(o, f)) || O.pendientes.some(p => p.fecha === f) || (O.pendHechos[f] || 0) > 0;
+    const objOk = !objHay || O.objetivos.some(o => hecho(o, f)) || (O.pendHechos[f] || 0) > 0;
+    return { uni: uniOk, obj: objOk, uniHay, objHay };
+  }
+
   // ---------------- Resumen para Inicio ----------------
   function resumen() {
     const h = hoyIso();
@@ -347,7 +360,7 @@ window.GAExtras = function (h) {
     const ent = () => U.entregas.find(e => e.id === d.id), obj = () => O.objetivos.find(o => o.id === d.id);
     if (x === 'entregaHecha') {
       const e = ent(); if (!e) return rerender();
-      e.hecha = !e.hecha; gU(); if (!e.hecha) return rerender();
+      e.hecha = !e.hecha; if (e.hecha) e.hechaEn = h; else delete e.hechaEn; gU(); if (!e.hecha) return rerender();
       const lun = lunesDe(h), dom = sumaDias(lun, 6), sem = U.entregas.filter(k => k.fecha >= lun && k.fecha <= dom);
       return celebrar(e.nombre, sem.includes(e) ? `${sem.filter(k => k.hecha).length} de ${sem.length} listas esta semana` : '¡Entrega lista!', 'entregado');
     }
@@ -426,5 +439,5 @@ window.GAExtras = function (h) {
 
   setTimeout(() => Avisos.programar(), 1500);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) Avisos.programar(); });
-  return { P, click, submit, resumen };
+  return { P, click, submit, resumen, cumpleDia };
 };

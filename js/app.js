@@ -62,6 +62,7 @@
   let cola = LS.get('cola', []);
   let red = { cargando: false, error: '', ultima: LS.get('ultima', 0) };
   const conectado = () => !!(cfg.url && cfg.pin);
+  const RACHA_3 = LS.get('racha3Desde', null) || (() => { const h = hoyIso(); LS.set('racha3Desde', h); return h; })();
 
   async function api(accion, extra = {}) {
     const r = await fetch(cfg.url, { method: 'POST', body: JSON.stringify(Object.assign({}, extra, { accion, pin: cfg.pin })), redirect: 'follow' });
@@ -135,7 +136,9 @@
     // racha: un día cumple si no pasó el presupuesto diario (presupuesto del mes / días del mes)
     const fechas = reg.map(r => r.fecha).sort();
     const inicio = fechas[0] || h;
-    const cumple = f => { const d = deIso(f); const lim = pres / diasDelMes(d.getFullYear(), d.getMonth()); return (gastoDia[f] || 0) <= lim; };
+    const cumpleFin = f => { const d = deIso(f); const lim = pres / diasDelMes(d.getFullYear(), d.getMonth()); return (gastoDia[f] || 0) <= lim; };
+    // desde RACHA_3 el día cuenta solo si también cumplo en Universidad y Objetivos (los días de antes siguen con la regla de plata)
+    const cumple = f => { if (!cumpleFin(f)) return false; if (f < RACHA_3) return true; const k = X.cumpleDia(f); return k.uni && k.obj; };
     const estadoDia = f => f > h ? 'off' : f < inicio ? 'off' : f === h ? 'hoy' : (cumple(f) ? 'ok' : 'no');
     let racha = 0; for (let f = sumaDias(h, -1); f >= inicio; f = sumaDias(f, -1)) { if (cumple(f)) racha++; else break; }
     const rachaHoy = cumple(h) ? racha + 1 : racha;
@@ -359,7 +362,9 @@
       <div class="box" style="border-radius:26px;padding:18px;display:flex;align-items:center;gap:14px;overflow:hidden">
         <div style="flex:1;display:flex;flex-direction:column;gap:2px"><span class="u" style="font-weight:800;font-size:46px;line-height:1">${c.rachaHoy}</span><span class="u" style="font-weight:700;font-size:15px">${c.rachaHoy === 1 ? 'día seguido' : 'días seguidos'}</span><span style="font-size:12px;font-weight:600;color:#CBE9FD;margin-top:4px">Mi mejor racha: ${c.mejor} ${c.mejor === 1 ? 'día' : 'días'}</span></div>
         <div class="cara" id="cR" style="width:120px"></div></div>
-      <p class="lbl" style="margin:-4px 4px 0;font-weight:600">Un día cuenta si no gasto más de ${plata(c.pres / c.dm)} (mi presupuesto del mes repartido por días).</p>
+      <p class="lbl" style="margin:-4px 4px 0;font-weight:600">Un día cuenta si cumplo en las 3: no gasto más de ${plata(c.pres / c.dm)}, entrego algo si me tocaba y cumplo un hábito o pendiente si me tocaba. Si en una no había nada que hacer, esa cuenta.</p>
+      ${(() => { const k = X.cumpleDia(c.h), fin = c.gastadoHoy <= c.pres / c.dm; const fila = (ok, t, s) => `<div class="item" style="cursor:default"><div class="dot ${ok ? 'ok' : 'off'}" style="width:28px;height:28px;flex:none">${ok ? IC.ok('#1951FC') : ''}</div><div class="t"><b>${t}</b><span>${s}</span></div></div>`;
+        return `<div class="lista box"><div class="u" style="font-weight:700;font-size:14px;padding:12px 0 2px">Hoy voy así</div>${fila(fin, 'Finanzas', fin ? 'No me he pasado de lo de hoy' : 'Hoy me pasé del presupuesto')}${fila(k.uni, 'Universidad', !k.uniHay ? 'Hoy no tengo entregas' : k.uni ? '¡Ya entregué algo!' : 'Me falta marcar una entrega')}${fila(k.obj, 'Objetivos', !k.objHay ? 'Hoy no tengo hábitos ni pendientes' : k.obj ? '¡Ya cumplí algo!' : 'Me falta un hábito o un pendiente')}</div>`; })()}
       <div class="box" style="border-radius:24px;padding:14px 12px"><div class="u" style="text-align:center;font-weight:700;padding-bottom:10px;text-transform:capitalize">${MESES[M]} ${Y}</div><div class="cal">${cel}</div></div>
       <div class="fila2"><div class="box" style="border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:4px"><span class="lbl">Días cumplidos</span><span class="u" style="font-weight:700;font-size:18px">${ok} este mes</span></div><div class="box" style="border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:4px"><span class="lbl">Días fallados</span><span class="u" style="font-weight:700;font-size:18px">${no} este mes</span></div></div>
       <div class="aviso box" style="flex-wrap:wrap"><div class="cara" id="cRe"></div><p>Reto: días sin gastar<span>${!reto ? 'No gasto nada (los gastos fijos no cuentan). ¿Cuántos días aguanto?' : c.retoRoto ? `Se rompió después de ${c.retoDias} ${c.retoDias === 1 ? 'día' : 'días'}. ¡Otra vez!` : `Llevo ${c.retoDias} ${c.retoDias === 1 ? 'día' : 'días'} sin gastar`}</span></p>
