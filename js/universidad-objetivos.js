@@ -70,8 +70,20 @@ window.GAExtras = function (h) {
     const pend = U.entregas.filter(e => !e.hecha).length;
     const hoy = cuenta(h, h);
     return {
-      uni: pend ? `${pend} ${pend === 1 ? 'entrega pendiente' : 'entregas pendientes'}` : 'Mis clases y entregas',
-      obj: hoy.total ? `${hoy.si} de ${hoy.total} cumplidos hoy` : (O.pendientes.length ? `${O.pendientes.length} ${O.pendientes.length === 1 ? 'pendiente' : 'pendientes'}` : 'Voy por todo')
+      // lo de hoy: próxima clase y entrega más cercana
+      uni: (() => {
+        const sig = siguienteClase(), prox = U.entregas.filter(e => !e.hecha).sort((a, b) => a.fecha.localeCompare(b.fecha))[0], p = [];
+        if (sig) p.push(sig.c.materia + ' ' + sig.tag.replace(/^Hoy /, 'hoy a las ').replace(/^Mañana /, 'mañana ').replace(/^En /, 'en '));
+        if (prox) p.push(prox.nombre + ' ' + tagEntrega(prox, h).toLowerCase().replace(/^(lun|mar|mié|jue|vie|sáb|dom)/, 'el $1'));
+        return p.length ? p.join(' · ') : (pend ? `${pend} ${pend === 1 ? 'entrega pendiente' : 'entregas pendientes'}` : 'Mis clases y entregas');
+      })(),
+      // lo de hoy: hábitos que faltan y pendientes sin hacer
+      obj: (() => {
+        const falta = hoy.total - hoy.si, pe = O.pendientes.filter(p => !p.hecho).length, p = [];
+        if (hoy.total) p.push(falta ? `Me ${falta === 1 ? 'falta 1 hábito' : 'faltan ' + falta + ' hábitos'} hoy` : '¡Hábitos de hoy listos!');
+        if (pe) p.push(pe + (pe === 1 ? ' pendiente' : ' pendientes'));
+        return p.length ? p.join(' · ') : 'Voy por todo';
+      })()
     };
   }
 
@@ -91,7 +103,7 @@ window.GAExtras = function (h) {
     }
     function lista() {
       const out = [], h = hoyIso();
-      U.entregas.forEach(e => { if (e.recordar && !e.hecha && e.fecha) { const d = deIso(sumaDias(e.fecha, -1)); d.setHours(19, 0, 0, 0); out.push({ key: 'e' + e.id + e.fecha, at: d.getTime(), titulo: 'Mañana entrego: ' + e.nombre, cuerpo: e.materia ? e.materia + ' · ¡a darle!' : '¡A darle!', ir: 'universidad' }); } });
+      U.entregas.forEach(e => { if (e.recordar && !e.hecha && e.fecha) { const an = e.antes == null ? 1 : e.antes, d = deIso(sumaDias(e.fecha, -an)); const [a, b] = (e.hora || '19:00').split(':').map(Number); d.setHours(a, b || 0, 0, 0); out.push({ key: 'e' + e.id + e.fecha + (e.hora || '') + an, at: d.getTime(), titulo: (an === 0 ? 'Hoy entrego: ' : an === 1 ? 'Mañana entrego: ' : 'En ' + an + ' días entrego: ') + e.nombre, cuerpo: e.materia ? e.materia + ' · ¡a darle!' : '¡A darle!', ir: 'universidad' }); } });
       for (let k = 0; k < 3; k++) {
         const f = sumaDias(h, k);
         O.objetivos.forEach(o => { if (o.recordar && tocaHoy(o, f) && !hecho(o, f)) { const d = deIso(f); const [a, b] = (o.hora || '06:00').split(':').map(Number); d.setHours(a, b || 0, 0, 0); out.push({ key: 'o' + o.id + f, at: d.getTime(), titulo: o.nombre, cuerpo: (o.hasta ? 'De ' + rango(o.hora, o.hasta) + '. ' : '') + '¡Voy por esto!', ir: 'objetivos' }); } });
@@ -149,6 +161,14 @@ window.GAExtras = function (h) {
   })();
 
   const P = {};
+  // borrar con opción de deshacer (5 segundos)
+  function deshacer(texto, volver) {
+    document.querySelectorAll('.toast').forEach(t => t.remove());
+    const e = document.createElement('div'); e.className = 'toast toast-x'; e.setAttribute('role', 'status');
+    e.innerHTML = `<span>${esc(texto)}</span><button type="button">Deshacer</button>`;
+    e.querySelector('button').onclick = () => { volver(); e.remove(); rerender(); };
+    document.body.appendChild(e); setTimeout(() => e.remove(), 5000);
+  }
 
   // ---------------- Universidad ----------------
   function clasesDeHoy() { const d = idxDia(hoyIso()); return U.clases.filter(c => c.dia === d).sort((a, b) => aMin(a.ini) - aMin(b.ini)); }
@@ -183,6 +203,7 @@ window.GAExtras = function (h) {
       ${barra(false)}</div>`;
   };
 
+  const CUANDO = ['El mismo día', '1 día antes', '2 días antes'];
   P.nuevaEntrega = () => {
     const f = vista.ne || (vista.ne = { nombre: '', materia: U.materias[0] || '', fecha: sumaDias(hoyIso(), 1) });
     return `<div class="pantalla">${top('Nueva entrega', '¿Qué tengo que entregar?')}
@@ -192,13 +213,15 @@ window.GAExtras = function (h) {
       <div class="chips">${U.materias.map(m => `<button class="chip ${m === f.materia ? 'on' : ''}" data-x="neMateria" data-m="${esc(m)}">${esc(m)}</button>`).join('')}<button class="chip" data-x="materiaNueva">+ Otra</button></div>
       <span class="sec">¿Para cuándo?</span>
       <div class="campo box">${IC.cal}<input id="neFecha" type="date" value="${f.fecha}" aria-label="¿Para cuándo?"></div>
-      <div class="lista box"><button class="item interruptor ${f.recordar ? 'on' : ''}" data-x="neRecordar" aria-pressed="${!!f.recordar}"><div class="t"><b>Recordarme</b><span>Un día antes, a las 7:00 p. m.</span></div><span class="sw"></span></button></div>
+      <div class="lista box"><button class="item interruptor ${f.recordar ? 'on' : ''}" data-x="neRecordar" aria-pressed="${!!f.recordar}"><div class="t"><b>Recordarme</b><span>Me avisa el día y la hora que elija</span></div><span class="sw"></span></button>${f.recordar ? `<div class="item" style="cursor:default"><label class="t" for="neAntes"><b>¿Cuándo?</b></label><select id="neAntes" class="in-hora">${CUANDO.map((t, i) => `<option value="${i}" ${(f.antes == null ? 1 : f.antes) === i ? 'selected' : ''}>${t}</option>`).join('')}</select></div><div class="item" style="cursor:default"><label class="t" for="neHora"><b>Hora del aviso</b></label><input id="neHora" class="in-hora" type="time" value="${f.hora || '19:00'}"></div>` : ''}</div>
       <button class="btn" style="margin-top:auto" data-x="neGuardar">¡Listo, a darle!</button></div>`;
   };
   P.nuevaEntrega.despues = () => {
     const f = vista.ne;
     document.getElementById('neNombre').addEventListener('input', e => f.nombre = e.target.value);
     document.getElementById('neFecha').addEventListener('change', e => f.fecha = e.target.value || hoyIso());
+    const na = document.getElementById('neAntes'); if (na) na.addEventListener('change', e => f.antes = +e.target.value);
+    const nh = document.getElementById('neHora'); if (nh) nh.addEventListener('change', e => f.hora = e.target.value || '19:00');
     if (!f.nombre) setTimeout(() => { const i = document.getElementById('neNombre'); if (i) i.focus(); }, 300);
   };
 
@@ -237,7 +260,7 @@ window.GAExtras = function (h) {
       ]
     });
     if (!r) return;
-    if (r === 'borrar') { U.clases = U.clases.filter(x => x !== c); gU(); toast('Clase borrada'); return rerender(); }
+    if (r === 'borrar') { const i = U.clases.indexOf(c); U.clases = U.clases.filter(x => x !== c); gU(); deshacer('Clase borrada', () => { U.clases.splice(i, 0, c); gU(); }); return rerender(); }
     if (aMin(r.fin) <= aMin(r.ini)) { toast('La hora de salida debe ser después de la de entrada'); return; }
     const d = { id: c ? c.id : uid(), materia: agregarMateria(r.materia), dia: LARGO.indexOf(r.dia), ini: r.ini, fin: r.fin, salon: (r.salon || '').trim() };
     if (c) Object.assign(c, d); else U.clases.push(d);
@@ -247,12 +270,13 @@ window.GAExtras = function (h) {
     const campos = [{ name: 'nombre', label: '¿Qué es?', value: e.nombre }];
     campos.push(U.materias.length ? { name: 'materia', label: 'Materia', type: 'select', value: e.materia, opciones: U.materias } : { name: 'materia', label: 'Materia', value: e.materia, req: false });
     campos.push({ name: 'fecha', label: '¿Para cuándo?', type: 'date', value: e.fecha });
-    campos.push({ name: 'recordar', label: 'Recordarme un día antes (7:00 p. m.)', type: 'select', value: e.recordar ? 'Sí' : 'No', opciones: ['Sí', 'No'] });
+    campos.push({ name: 'recordar', label: 'Recordarme', type: 'select', value: e.recordar ? CUANDO[e.antes == null ? 1 : e.antes] : 'No', opciones: ['No', ...CUANDO] });
+    campos.push({ name: 'hora', label: 'Hora del aviso', type: 'time', value: e.hora || '19:00', req: false });
     const r = await pedir({ titulo: 'Editar entrega', borrar: true, boton: 'Guardar', campos });
     if (!r) return;
-    if (r === 'borrar') { U.entregas = U.entregas.filter(x => x !== e); gU(); toast('Entrega borrada'); return rerender(); }
-    const rec = r.recordar === 'Sí' && (e.recordar || await Avisos.permiso());
-    Object.assign(e, { nombre: r.nombre.trim() || e.nombre, materia: agregarMateria(r.materia), fecha: r.fecha || e.fecha, recordar: !!rec }); gU(); toast('Guardado'); rerender();
+    if (r === 'borrar') { const i = U.entregas.indexOf(e); U.entregas = U.entregas.filter(x => x !== e); gU(); deshacer('Entrega borrada', () => { U.entregas.splice(i, 0, e); gU(); }); return rerender(); }
+    const rec = r.recordar !== 'No' && (e.recordar || await Avisos.permiso());
+    Object.assign(e, { nombre: r.nombre.trim() || e.nombre, materia: agregarMateria(r.materia), fecha: r.fecha || e.fecha, recordar: !!rec, antes: rec ? CUANDO.indexOf(r.recordar) : (e.antes == null ? 1 : e.antes), hora: r.hora || e.hora || '19:00' }); gU(); toast('Guardado'); rerender();
   }
 
   // ---------------- Objetivos ----------------
@@ -265,7 +289,7 @@ window.GAExtras = function (h) {
       <div class="box" style="border-radius:26px;padding:18px;display:flex;align-items:center;gap:16px">
         <div class="anillo" style="width:96px;height:96px;flex:none;background:conic-gradient(#fff 0 ${av}%,rgba(255,255,255,.15) ${av}% 100%)"><div style="width:74px;height:74px"><span class="u" style="font-weight:800;font-size:18px">${mes.si}/${mes.total}</span></div></div>
         <div style="display:flex;flex-direction:column;gap:6px"><span class="u" style="font-weight:800;font-size:18px;line-height:1.15">¡Lo estoy logrando!</span><span style="font-size:13px;font-weight:600;color:#CBE9FD">objetivos cumplidos este mes</span>
-          <button data-ir="semana" style="background:none;border:0;padding:0;font-size:13px;font-weight:800;color:#fff;display:flex;align-items:center;gap:4px;cursor:pointer">Ver mi semana${ICX.flechaB}</button></div></div>
+          <button class="btn-semana" data-ir="semana">Mi semana${ICX.flechaB.replace('#fff', '#1951FC')}</button></div></div>
       <h2 class="sec">Para hoy</h2>
       ${hoyL.length ? `<div style="display:flex;flex-direction:column;gap:10px">${hoyL.map(o => `<div class="fila-x box"><button class="chk ${hecho(o, h) ? 'on' : ''}" data-x="habito" data-id="${o.id}" aria-label="${hecho(o, h) ? 'Desmarcar' : 'Marcar como cumplido'}">${hecho(o, h) ? ICX.chk : ''}</button><button class="t" data-x="verObj" data-id="${o.id}" style="background:none;border:0;padding:0;text-align:left;color:#fff;cursor:pointer"><b>${esc(o.nombre)}</b><span>${o.recordar && o.hora ? rango(o.hora, o.hasta) + ' · ' : ''}${o.dias.every(Boolean) ? 'Todos los días' : o.dias.map((v, i) => v ? CORTO[i] : '').filter(Boolean).join(', ')}</span></button><span class="tag">Hábito</span></div>`).join('')}</div>`
         : '<p class="lbl" style="margin:0;font-weight:600">Hoy no tengo hábitos. Agrega uno con "Nuevo objetivo".</p>'}
@@ -374,7 +398,7 @@ window.GAExtras = function (h) {
     }
     if (x === 'neGuardar') {
       const f = vista.ne; if (!f.nombre.trim()) { toast('Escribe qué es'); const i = document.getElementById('neNombre'); if (i) i.focus(); return; }
-      U.entregas.push({ id: uid(), nombre: f.nombre.trim(), materia: f.materia || '', fecha: f.fecha || h, hecha: false, recordar: !!f.recordar }); gU(); vista.ne = null;
+      U.entregas.push({ id: uid(), nombre: f.nombre.trim(), materia: f.materia || '', fecha: f.fecha || h, hecha: false, recordar: !!f.recordar, antes: f.antes == null ? 1 : f.antes, hora: f.hora || '19:00' }); gU(); vista.ne = null;
       toast('¡Listo, a darle!'); return ir('back');
     }
     if (x === 'claseNueva') return editarClase(null);
@@ -402,7 +426,7 @@ window.GAExtras = function (h) {
         { name: 'desde', label: 'Desde (me avisa a esta hora)', type: 'time', value: p.desde || '', req: false },
         { name: 'hasta', label: 'Hasta (opcional)', type: 'time', value: p.hasta || '', req: false }] });
       if (!r) return;
-      if (r === 'borrar') { O.pendientes = O.pendientes.filter(k => k !== p); gO(); toast('Pendiente borrado'); return rerender(); }
+      if (r === 'borrar') { const i = O.pendientes.indexOf(p); O.pendientes = O.pendientes.filter(k => k !== p); gO(); deshacer('Pendiente borrado', () => { O.pendientes.splice(i, 0, p); gO(); }); return rerender(); }
       if (r.hasta && !r.desde) { toast('Pon primero la hora de inicio'); return; }
       if (r.hasta && r.hasta <= r.desde) { toast('La hora de fin debe ser después de la de inicio'); return; }
       if (r.desde) await Avisos.permiso(); // sin permiso se guarda igual, solo que no avisa

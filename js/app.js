@@ -25,7 +25,7 @@
     flecha: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#CBE9FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
     ok: c => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
     x: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#CBE9FD" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-    perfil: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#CBE9FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.5 4-5 7-5s5.8 1.5 7 5"/></svg>',
+    mas2: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#CBE9FD" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     casa: c => `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/></svg>`,
     ajustes: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#CBE9FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>',
     mas: '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1951FC" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
@@ -175,7 +175,7 @@
   }
   function caraEn(sel, opts) { const c = $(sel); if (!c) return null; return new window.Cara(c, opts); }
   const top = (titulo, sub) => `<div class="top"><button class="volver box" data-ir="back" aria-label="Volver">${IC.volver}</button><div class="tit"><h1>${titulo}</h1><span class="lbl" style="font-weight:600">${sub}</span></div></div>`;
-  const barra = activo => `<nav class="barra box"><button class="nav" data-ir="ajustes" aria-label="Ajustes y perfil">${IC.perfil}</button><button class="nav casa ${activo ? 'on' : ''}" data-ir="inicio" aria-label="Inicio">${IC.casa(activo ? '#1951FC' : '#fff')}</button><button class="nav" data-ir="ajustes" aria-label="Ajustes">${IC.ajustes}</button></nav>`;
+  const barra = activo => `<nav class="barra box"><button class="nav" data-ir="anotar" aria-label="Anotar algo">${IC.mas2}</button><button class="nav casa ${activo ? 'on' : ''}" data-ir="inicio" aria-label="Inicio">${IC.casa(activo ? '#1951FC' : '#fff')}</button><button class="nav" data-ir="ajustes" aria-label="Ajustes">${IC.ajustes}</button></nav>`;
   const redTxt = () => cola.length ? `<div class="estado-red">${cola.length} ${cola.length === 1 ? 'cosa pendiente' : 'cosas pendientes'} por subir a la hoja</div>` : (datos && datos.demo ? `<div class="estado-red">Modo prueba: conecta tu hoja en Ajustes</div>` : '');
 
   function pedir({ titulo, campos, boton, borrar }) {
@@ -216,8 +216,9 @@
       <div class="saludo"><div class="cara" id="cI" style="width:72px"></div><div><h1>${frase}</h1><span class="lbl" style="font-weight:600">${fechaLarga(c.h)}</span></div></div>
       <button class="semana box" data-ir="racha" style="color:#fff"><div class="dias">${dias}</div><span class="u" style="font-weight:800;font-size:20px;letter-spacing:.5px">¡RACHA!${c.rachaHoy ? ' ' + c.rachaHoy + (c.rachaHoy === 1 ? ' día' : ' días') : ''}</span></button>
       <div class="dios"><span>Siempre<br>con Dios</span><div class="dios-cara" id="cDios"></div></div>
+      <button class="anotar-rapido" data-ir="anotar"><span>${IC.mas}</span>Anotar un gasto</button>
       <button class="card box" data-ir="universidad"><h2>Universidad<small>${esc(X.resumen().uni)}</small></h2>${IC.flecha}</button>
-      <button class="card box" data-ir="finanzas"><h2>¡Finanzas!<small>${plata(c.saldo)}</small></h2>${IC.flecha}</button>
+      <button class="card box" data-ir="finanzas"><h2>¡Finanzas!<small>${plata(c.saldo)} · hoy puedo gastar ${plata(Math.max(0, c.quedaHoy))}</small></h2>${IC.flecha}</button>
       <button class="card box" data-ir="objetivos"><h2>Objetivos<small>${esc(X.resumen().obj)}</small></h2>${IC.flecha}</button>
       ${redTxt()}
       ${barra(true)}</div>`;
@@ -254,7 +255,8 @@
         <button class="item" data-ir="movimientos">${IC.lista}<div class="t"><b>Mis movimientos</b><span>Ver, editar o borrar</span></div>${IC.flecha}</button>
         <button class="item" data-ir="excel">${IC.hoja}<div class="t"><b>Opciones de Excel</b><span>${conectado() ? 'Mis finanzas' : 'Sin conectar'}</span></div>${IC.flecha}</button>
       </div>
-      ${redTxt()}</div>`;
+      ${redTxt()}
+      ${barra(false)}</div>`;
   };
   P.finanzas.despues = () => {
     caraEn('#cF', { pct: calc().pct });
@@ -358,13 +360,13 @@
     for (let d = 1; d <= c.dm; d++) { const f = Y + '-' + pad(M + 1) + '-' + pad(d); const e = c.estadoDia(f); if (e === 'ok') ok++; if (e === 'no') no++; cel += `<span class="${e === 'off' ? '' : e}" aria-label="${d}: ${{ ok: 'cumplido', no: 'fallado', hoy: 'hoy', off: '' }[e]}">${d}</span>`; }
     const est = c.rachaRota ? 'seria' : 'feliz';
     const reto = c.reto;
-    return `<div class="pantalla">${top('Mi racha', c.rachaRota ? 'Se rompió, pero vuelvo a empezar' : 'No me rindo')}
+    return `<div class="pantalla">${top('Mi racha', c.rachaRota ? (c.rachaHoy ? '¡Empecé de nuevo!' : 'Hoy vuelvo a empezar') : 'No me rindo')}
       <div class="box" style="border-radius:26px;padding:18px;display:flex;align-items:center;gap:14px;overflow:hidden">
         <div style="flex:1;display:flex;flex-direction:column;gap:2px"><span class="u" style="font-weight:800;font-size:46px;line-height:1">${c.rachaHoy}</span><span class="u" style="font-weight:700;font-size:15px">${c.rachaHoy === 1 ? 'día seguido' : 'días seguidos'}</span><span style="font-size:12px;font-weight:600;color:#CBE9FD;margin-top:4px">Mi mejor racha: ${c.mejor} ${c.mejor === 1 ? 'día' : 'días'}</span></div>
         <div class="cara" id="cR" style="width:120px"></div></div>
-      <p class="lbl" style="margin:-4px 4px 0;font-weight:600">Un día cuenta si cumplo en las 3: no gasto más de ${plata(c.pres / c.dm)}, entrego algo si me tocaba y cumplo un hábito o pendiente si me tocaba. Si en una no había nada que hacer, esa cuenta.</p>
+      <p class="lbl" style="margin:-4px 4px 0;font-weight:600">Un día cuenta si cumplo en las 3:</p>
       ${(() => { const k = X.cumpleDia(c.h), fin = c.gastadoHoy <= c.pres / c.dm; const fila = (ok, t, s) => `<div class="item" style="cursor:default"><div class="dot ${ok ? 'ok' : 'off'}" style="width:28px;height:28px;flex:none">${ok ? IC.ok('#1951FC') : ''}</div><div class="t"><b>${t}</b><span>${s}</span></div></div>`;
-        return `<div class="lista box"><div class="u" style="font-weight:700;font-size:14px;padding:12px 0 2px">Hoy voy así</div>${fila(fin, 'Finanzas', fin ? 'No me he pasado de lo de hoy' : 'Hoy me pasé del presupuesto')}${fila(k.uni, 'Universidad', !k.uniHay ? 'Hoy no tengo entregas' : k.uni ? '¡Ya entregué algo!' : 'Me falta marcar una entrega')}${fila(k.obj, 'Objetivos', !k.objHay ? 'Hoy no tengo hábitos ni pendientes' : k.obj ? '¡Ya cumplí algo!' : 'Me falta un hábito o un pendiente')}</div>`; })()}
+        return `<div class="lista box"><div class="u" style="font-weight:700;font-size:14px;padding:12px 0 2px">Hoy voy así</div>${fila(fin, 'Finanzas', fin ? 'No paso de ' + plata(c.pres / c.dm) + ' hoy' : 'Hoy pasé los ' + plata(c.pres / c.dm))}${fila(k.uni, 'Universidad', !k.uniHay ? 'Hoy no tengo entregas' : k.uni ? '¡Ya entregué algo!' : 'Me falta marcar una entrega')}${fila(k.obj, 'Objetivos', !k.objHay ? 'Hoy no tengo hábitos ni pendientes' : k.obj ? '¡Ya cumplí algo!' : 'Me falta un hábito o un pendiente')}</div>`; })()}
       <div class="box" style="border-radius:24px;padding:14px 12px"><div class="u" style="text-align:center;font-weight:700;padding-bottom:10px;text-transform:capitalize">${MESES[M]} ${Y}</div><div class="cal">${cel}</div></div>
       <div class="fila2"><div class="box" style="border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:4px"><span class="lbl">Días cumplidos</span><span class="u" style="font-weight:700;font-size:18px">${ok} este mes</span></div><div class="box" style="border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:4px"><span class="lbl">Días fallados</span><span class="u" style="font-weight:700;font-size:18px">${no} este mes</span></div></div>
       <div class="aviso box" style="flex-wrap:wrap"><div class="cara" id="cRe"></div><p>Reto: días sin gastar<span>${!reto ? 'No gasto nada (los gastos fijos no cuentan). ¿Cuántos días aguanto?' : c.retoRoto ? `Se rompió después de ${c.retoDias} ${c.retoDias === 1 ? 'día' : 'días'}. ¡Otra vez!` : `Llevo ${c.retoDias} ${c.retoDias === 1 ? 'día' : 'días'} sin gastar`}</span></p>
@@ -431,7 +433,8 @@
       </form>
       <h2 class="sec">Más</h2>
       <div class="lista box"><button class="item" data-acc="intro"><div class="t"><b>Ver la bienvenida otra vez</b><span>La animación del inicio</span></div>${IC.flecha}</button></div>
-      <p class="lbl" style="margin:0 0 10px;font-weight:600;text-align:center">Go Ahead! · v1</p></div>`;
+      <p class="lbl" style="margin:0 0 10px;font-weight:600;text-align:center">Go Ahead! · v1</p>
+      ${barra(false)}</div>`;
   };
 
   // ---------------- Router ----------------
