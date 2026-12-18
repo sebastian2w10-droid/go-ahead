@@ -2,9 +2,9 @@
 window.Intro = function (pantalla, alTerminar) {
   const { el, box, cl, spring, tf, R } = window.caraUtil;
   const f = window.CARAS[0], G = f.gafas2;
-  pantalla.innerHTML = '<div class="bv-glow"></div><svg class="bv-stage" viewBox="-195 -330 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="bv-logo">' + window.LOGO_SVG + '</div><div class="bv-tap">Toca para empezar</div><div class="bv-fade"></div>';
+  pantalla.innerHTML = '<div class="bv-glow"></div><svg class="bv-stage" viewBox="-195 -330 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="bv-logo">' + window.LOGO_SVG + '</div><div class="bv-fade"></div>';
   if (window.FondoAnimado) window.FondoAnimado(pantalla);
-  const sv = pantalla.querySelector('svg'), glow = pantalla.querySelector('.bv-glow'), logo = pantalla.querySelector('.bv-logo'), tap = pantalla.querySelector('.bv-tap'), fade = pantalla.querySelector('.bv-fade');
+  const sv = pantalla.querySelector('svg'), glow = pantalla.querySelector('.bv-glow'), logo = pantalla.querySelector('.bv-logo'), fade = pantalla.querySelector('.bv-fade');
   const { clip, P } = window.caraBuilder(sv);
   const S = 0.82;
   const root = el('g', {}, sv), body = el('g', {}, root);
@@ -67,7 +67,6 @@ window.Intro = function (pantalla, alTerminar) {
     const p2 = (t - swapAt - 0.04) / 0.35; sh2.setAttribute('transform', `translate(${p2 > 0 && p2 < 1 ? -260 + p2 * 520 : 999} 0)`);
     const le = t - (swapAt + 0.05); const ls = le < 0 ? 0 : 1 - spring(le, 13, 6.5); const lb = t >= L ? Math.abs(Math.sin(t * 9)) : 0;
     logo.style.transform = `translate(-50%,${(-6 * lb).toFixed(1)}px) scale(${(Math.max(0, ls) * (1 + 0.03 * lb)).toFixed(3)}) rotate(${(le < 0 ? 0 : -6 * spring(le, 13, 6.5)).toFixed(2)}deg)`;
-    tap.style.opacity = t < L + 0.35 ? 0 : (0.55 + 0.45 * Math.sin((t - L - 0.35) * 3.2));
     requestAnimationFrame(frame);
   }
   const go = () => { if (out < 0 && (performance.now() - t0) > 2600) out = performance.now(); };

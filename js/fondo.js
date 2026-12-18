@@ -1,4 +1,4 @@
-// Fondo animado de la bienvenida: los 7 mesh gradients de GOA-INTENTO que se transforman uno en otro.
+// Fondo animado de toda la app (y de la bienvenida): los 7 mesh gradients de GOA-INTENTO que se transforman uno en otro.
 // Ajustes elegidos: modo "Fondos que se transforman", pausa 1.0 s, transición 2.0 s,
 // velocidad 2.2×, amplitud 2.0×, grano 9 (animado) y borde glass.
 window.FondoAnimado = function (pantalla) {
@@ -74,3 +74,6 @@ void main(){
   }
   requestAnimationFrame(frame);
 };
+
+// Fondo de todas las pantallas
+(function () { const capa = document.getElementById('fondo-app'); if (capa) window.FondoAnimado(capa); })();
