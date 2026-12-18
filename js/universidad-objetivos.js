@@ -23,7 +23,7 @@ window.GAExtras = function (h) {
   // ---------------- Datos ----------------
   let U = LS.get('uni', null) || { materias: [], entregas: [], clases: [] };
   let O = LS.get('obj', null) || { objetivos: [], pendientes: [], pendHechos: {} };
-  const gU = () => LS.set('uni', U), gO = () => LS.set('obj', O);
+  const gU = () => { LS.set('uni', U); Avisos.programar(); }, gO = () => { LS.set('obj', O); Avisos.programar(); };
   const colorDe = m => 'c' + ((Math.max(0, U.materias.indexOf(m)) % 4) + 1);
   const agregarMateria = m => { m = (m || '').trim(); if (m && !U.materias.includes(m)) U.materias.push(m); return m; };
   const aMin = t => { const [a, b] = String(t || '0:0').split(':').map(Number); return a * 60 + (b || 0); };
@@ -59,6 +59,78 @@ window.GAExtras = function (h) {
       obj: hoy.total ? `${hoy.si} de ${hoy.total} cumplidos hoy` : (O.pendientes.length ? `${O.pendientes.length} ${O.pendientes.length === 1 ? 'pendiente' : 'pendientes'}` : 'Voy por todo')
     };
   }
+
+  // ---------------- Recordatorios (todo se queda en el celular) ----------------
+  // Se muestran con el service worker. Llegan a la hora si la app está abierta o el celular la despierta
+  // (sincronización periódica de Chrome); si no, aparecen apenas se abre la app.
+  const Avisos = (() => {
+    let timers = [];
+    const soporta = () => 'Notification' in window;
+    async function permiso() {
+      if (!soporta()) { toast('Este celular no deja que la app muestre avisos'); return false; }
+      if (Notification.permission === 'granted') return true;
+      if (Notification.permission === 'denied') { toast('Los avisos están bloqueados: actívalos en los ajustes del navegador'); return false; }
+      const r = await Notification.requestPermission();
+      if (r !== 'granted') { toast('Sin permiso no puedo recordarte'); return false; }
+      activarFondo(); return true;
+    }
+    function lista() {
+      const out = [], h = hoyIso();
+      U.entregas.forEach(e => { if (e.recordar && !e.hecha && e.fecha) { const d = deIso(sumaDias(e.fecha, -1)); d.setHours(19, 0, 0, 0); out.push({ key: 'e' + e.id + e.fecha, at: d.getTime(), titulo: 'Mañana entrego: ' + e.nombre, cuerpo: e.materia ? e.materia + ' · ¡a darle!' : '¡A darle!', ir: 'universidad' }); } });
+      for (let k = 0; k < 3; k++) {
+        const f = sumaDias(h, k);
+        O.objetivos.forEach(o => { if (o.recordar && tocaHoy(o, f) && !hecho(o, f)) { const d = deIso(f); const [a, b] = (o.hora || '06:00').split(':').map(Number); d.setHours(a, b || 0, 0, 0); out.push({ key: 'o' + o.id + f, at: d.getTime(), titulo: o.nombre, cuerpo: 'Hoy me toca. ¡Voy por esto!', ir: 'objetivos' }); } });
+      }
+      return out;
+    }
+    async function mostrar(a) {
+      const vistos = LS.get('avisados', {}); if (vistos[a.key]) return;
+      vistos[a.key] = Date.now(); Object.keys(vistos).forEach(k => { if (Date.now() - vistos[k] > 7 * 864e5) delete vistos[k]; }); LS.set('avisados', vistos);
+      guardarParaSW();
+      const op = { body: a.cuerpo, icon: 'icons/icono-192.png', badge: 'icons/icono-192.png', tag: a.key, data: { ir: a.ir } };
+      try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) return reg.showNotification(a.titulo, op); new Notification(a.titulo, op); } catch (e) { }
+    }
+    // copia para el service worker (no puede leer localStorage)
+    function guardarParaSW() {
+      try {
+        const rq = indexedDB.open('goahead', 1);
+        rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
+        rq.onsuccess = () => { const db = rq.result, tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put({ lista: lista(), vistos: LS.get('avisados', {}) }, 'avisos'); tx.oncomplete = () => db.close(); };
+      } catch (e) { }
+    }
+    async function activarFondo() {
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        if (!('periodicSync' in reg)) return;
+        const st = await navigator.permissions.query({ name: 'periodic-background-sync' });
+        if (st.state === 'granted') await reg.periodicSync.register('recordatorios', { minInterval: 60 * 60 * 1000 });
+      } catch (e) { }
+    }
+    // lo que el service worker ya avisó con la app cerrada no se repite
+    function vistosDelSW() {
+      return new Promise(res => {
+        try {
+          const rq = indexedDB.open('goahead', 1);
+          rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
+          rq.onerror = () => res({});
+          rq.onsuccess = () => { const db = rq.result, g = db.transaction('kv').objectStore('kv').get('avisos'); g.onsuccess = () => { db.close(); res((g.result && g.result.vistos) || {}); }; g.onerror = () => { db.close(); res({}); }; };
+        } catch (e) { res({}); }
+      });
+    }
+    async function programar() {
+      timers.forEach(clearTimeout); timers = [];
+      if (!soporta() || Notification.permission !== 'granted') return;
+      LS.set('avisados', Object.assign(await vistosDelSW(), LS.get('avisados', {})));
+      const ahora = Date.now(), hoy0 = deIso(hoyIso()).getTime();
+      lista().forEach(a => {
+        if (a.at <= ahora) { if (a.at >= hoy0) mostrar(a); } // se me pasó hoy: aviso al abrir
+        else if (a.at - ahora < 864e5) timers.push(setTimeout(() => mostrar(a), a.at - ahora));
+      });
+      guardarParaSW();
+    }
+    if (soporta() && Notification.permission === 'granted') activarFondo();
+    return { permiso, programar };
+  })();
 
   const P = {};
 
@@ -104,6 +176,7 @@ window.GAExtras = function (h) {
       <div class="chips">${U.materias.map(m => `<button class="chip ${m === f.materia ? 'on' : ''}" data-x="neMateria" data-m="${esc(m)}">${esc(m)}</button>`).join('')}<button class="chip" data-x="materiaNueva">+ Otra</button></div>
       <span class="sec">¿Para cuándo?</span>
       <div class="campo box">${IC.cal}<input id="neFecha" type="date" value="${f.fecha}" aria-label="¿Para cuándo?"></div>
+      <div class="lista box"><button class="item interruptor ${f.recordar ? 'on' : ''}" data-x="neRecordar" aria-pressed="${!!f.recordar}"><div class="t"><b>Recordarme</b><span>Un día antes, a las 7:00 p. m.</span></div><span class="sw"></span></button></div>
       <button class="btn" style="margin-top:auto" data-x="neGuardar">¡Listo, a darle!</button></div>`;
   };
   P.nuevaEntrega.despues = () => {
@@ -158,10 +231,12 @@ window.GAExtras = function (h) {
     const campos = [{ name: 'nombre', label: '¿Qué es?', value: e.nombre }];
     campos.push(U.materias.length ? { name: 'materia', label: 'Materia', type: 'select', value: e.materia, opciones: U.materias } : { name: 'materia', label: 'Materia', value: e.materia, req: false });
     campos.push({ name: 'fecha', label: '¿Para cuándo?', type: 'date', value: e.fecha });
+    campos.push({ name: 'recordar', label: 'Recordarme un día antes (7:00 p. m.)', type: 'select', value: e.recordar ? 'Sí' : 'No', opciones: ['Sí', 'No'] });
     const r = await pedir({ titulo: 'Editar entrega', borrar: true, boton: 'Guardar', campos });
     if (!r) return;
     if (r === 'borrar') { U.entregas = U.entregas.filter(x => x !== e); gU(); toast('Entrega borrada'); return rerender(); }
-    Object.assign(e, { nombre: r.nombre.trim() || e.nombre, materia: agregarMateria(r.materia), fecha: r.fecha || e.fecha }); gU(); toast('Guardado'); rerender();
+    const rec = r.recordar === 'Sí' && (e.recordar || await Avisos.permiso());
+    Object.assign(e, { nombre: r.nombre.trim() || e.nombre, materia: agregarMateria(r.materia), fecha: r.fecha || e.fecha, recordar: !!rec }); gU(); toast('Guardado'); rerender();
   }
 
   // ---------------- Objetivos ----------------
@@ -192,12 +267,14 @@ window.GAExtras = function (h) {
     return `<span class="sec">Mi objetivo</span>
       <div class="campo box"><input id="obNombre" maxlength="80" placeholder="Ej: Leer 20 minutos" value="${esc(f.nombre)}" aria-label="Mi objetivo"></div>
       <div class="seg box" style="grid-template-columns:1fr 1fr" role="tablist"><button role="tab" class="${f.tipo === 'habito' ? 'on' : ''}" aria-selected="${f.tipo === 'habito'}" data-x="obTipo" data-t="habito">Hábito</button><button role="tab" class="${f.tipo === 'largo' ? 'on' : ''}" aria-selected="${f.tipo === 'largo'}" data-x="obTipo" data-t="largo">A largo plazo</button></div>
-      ${f.tipo === 'habito' ? `<span class="sec">¿Qué días?</span><div class="dias-sel">${LETRA.map((d, i) => `<button class="${f.dias[i] ? 'on' : ''}" data-x="obDia" data-i="${i}" aria-pressed="${f.dias[i]}" aria-label="${LARGO[i]}">${d}</button>`).join('')}</div>`
+      ${f.tipo === 'habito' ? `<span class="sec">¿Qué días?</span><div class="dias-sel">${LETRA.map((d, i) => `<button class="${f.dias[i] ? 'on' : ''}" data-x="obDia" data-i="${i}" aria-pressed="${f.dias[i]}" aria-label="${LARGO[i]}">${d}</button>`).join('')}</div>
+        <div class="lista box"><button class="item interruptor ${f.recordar ? 'on' : ''}" data-x="obRecordar" aria-pressed="${!!f.recordar}"><div class="t"><b>Recordarme</b><span>Los días que me toca, a esta hora</span></div><span class="sw"></span></button>${f.recordar ? `<div class="item" style="cursor:default"><label class="t" for="obHora"><b>Hora</b></label><input id="obHora" type="time" value="${f.hora || '06:00'}" style="background:none;border:0;color:#fff;font-weight:800;font-size:15px;color-scheme:dark"></div>` : ''}</div>`
         : `<span class="sec">¿Para cuándo?</span><div class="campo box">${IC.cal}<input id="obFecha" type="date" value="${f.fecha || ''}" aria-label="¿Para cuándo?"></div>
            ${editar ? `<span class="sec">¿Cuánto llevo?</span><div class="campo box" style="gap:14px"><input id="obProg" type="range" min="0" max="100" step="5" value="${f.progreso || 0}" aria-label="Cuánto llevo" style="flex:1;accent-color:#fff"><b class="u" id="obProgTxt" style="width:52px;text-align:right">${f.progreso || 0}%</b></div>` : ''}`}`;
   }
   function enlazarForm(f) {
     const n = document.getElementById('obNombre'); n.addEventListener('input', e => f.nombre = e.target.value);
+    const ho = document.getElementById('obHora'); if (ho) ho.addEventListener('change', e => f.hora = e.target.value || '06:00');
     const fe = document.getElementById('obFecha'); if (fe) fe.addEventListener('change', e => f.fecha = e.target.value);
     const pr = document.getElementById('obProg'); if (pr) pr.addEventListener('input', e => { f.progreso = +e.target.value; document.getElementById('obProgTxt').textContent = f.progreso + '%'; });
   }
@@ -266,6 +343,8 @@ window.GAExtras = function (h) {
     const ent = () => U.entregas.find(e => e.id === d.id), obj = () => O.objetivos.find(o => o.id === d.id);
     if (x === 'entregaHecha') { const e = ent(); if (e) { e.hecha = !e.hecha; gU(); if (e.hecha) toast('¡Entrega lista!'); } return rerender(); }
     if (x === 'entregaEditar') { const e = ent(); if (e) editarEntrega(e); return; }
+    if (x === 'neRecordar') { if (!vista.ne.recordar && !(await Avisos.permiso())) return; vista.ne.recordar = !vista.ne.recordar; return rerender(); }
+    if (x === 'obRecordar') { const f2 = location.hash === '#nuevoObjetivo' ? vista.no : vista.eo; if (!f2.recordar && !(await Avisos.permiso())) return; f2.recordar = !f2.recordar; return rerender(); }
     if (x === 'neMateria') { vista.ne.materia = d.m; return rerender(); }
     if (x === 'materiaNueva') {
       const r = await pedir({ titulo: 'Nueva materia', campos: [{ name: 'm', label: 'Nombre de la materia', ph: 'Ej: Cálculo' }], boton: 'Agregar' });
@@ -273,7 +352,7 @@ window.GAExtras = function (h) {
     }
     if (x === 'neGuardar') {
       const f = vista.ne; if (!f.nombre.trim()) { toast('Escribe qué es'); const i = document.getElementById('neNombre'); if (i) i.focus(); return; }
-      U.entregas.push({ id: uid(), nombre: f.nombre.trim(), materia: f.materia || '', fecha: f.fecha || h, hecha: false }); gU(); vista.ne = null;
+      U.entregas.push({ id: uid(), nombre: f.nombre.trim(), materia: f.materia || '', fecha: f.fecha || h, hecha: false, recordar: !!f.recordar }); gU(); vista.ne = null;
       toast('¡Listo, a darle!'); return ir('back');
     }
     if (x === 'claseNueva') return editarClase(null);
@@ -300,10 +379,10 @@ window.GAExtras = function (h) {
     if (x === 'obCrear' || x === 'obGuardar') {
       if (!f.nombre.trim()) { toast('Escribe tu objetivo'); return; }
       if (f.tipo === 'habito' && !f.dias.some(Boolean)) { toast('Elige al menos un día'); return; }
-      if (x === 'obCrear') { O.objetivos.push({ id: uid(), nombre: f.nombre.trim(), tipo: f.tipo, dias: f.dias, fecha: f.fecha || '', progreso: 0, hechos: {}, creado: h }); gO(); vista.no = null; toast('¡Voy por esto!'); return ir('back'); }
+      if (x === 'obCrear') { O.objetivos.push({ id: uid(), nombre: f.nombre.trim(), tipo: f.tipo, dias: f.dias, fecha: f.fecha || '', progreso: 0, hechos: {}, creado: h, recordar: !!f.recordar, hora: f.hora || '06:00' }); gO(); vista.no = null; toast('¡Voy por esto!'); return ir('back'); }
       const o = O.objetivos.find(k => k.id === f.id); if (!o) return;
       const antes = o.progreso || 0;
-      Object.assign(o, { nombre: f.nombre.trim(), tipo: f.tipo, dias: f.dias, fecha: f.fecha || '', progreso: f.progreso || 0 }); gO(); vista.eo = null;
+      Object.assign(o, { nombre: f.nombre.trim(), tipo: f.tipo, dias: f.dias, fecha: f.fecha || '', progreso: f.progreso || 0, recordar: !!f.recordar, hora: f.hora || '06:00' }); gO(); vista.eo = null;
       if (o.tipo === 'largo' && o.progreso >= 100 && antes < 100) return celebrar(o.nombre, '¡Meta grande cumplida!');
       toast('Cambios guardados'); return ir('back');
     }
@@ -321,5 +400,7 @@ window.GAExtras = function (h) {
     i.blur(); rerender(); setTimeout(() => { const n = document.getElementById('pendTxt'); if (n) n.focus(); }, 50);
   }
 
+  setTimeout(() => Avisos.programar(), 1500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) Avisos.programar(); });
   return { P, click, submit, resumen };
 };
