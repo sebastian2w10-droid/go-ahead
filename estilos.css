@@ -59,6 +59,14 @@ nav.barra{margin-top:auto;border-radius:28px;padding:8px 26px;display:flex;align
 .barra-p>div{height:100%;border-radius:6px;background:var(--hielo);transition:width .5s}
 .meta-card{position:relative;border-radius:26px;padding:18px 140px 18px 18px;display:flex;flex-direction:column;gap:6px;min-height:150px;text-decoration:none;color:#fff;cursor:pointer}
 .meta-card img{position:absolute;right:-6px;bottom:-4px;width:150px;transform:rotate(6deg);pointer-events:none}
+/* cara de la meta: se ríe a carcajadas y le brillan las gafas */
+.meta-card .pj-rie{position:absolute;right:-6px;bottom:-4px;width:150px;transform:rotate(6deg);pointer-events:none}
+.meta-card .pj-rie img{position:static;display:block;width:100%;transform:none}
+.pj-mueve{position:relative;display:block;transform-origin:50% 90%;animation:pj-risa 2.6s ease-in-out infinite}
+.pj-brillo{position:absolute;inset:0;background:linear-gradient(115deg,transparent 45%,rgba(255,255,255,.95) 47.5%,transparent 50%,rgba(255,255,255,.7) 51.2%,transparent 52.6%) no-repeat;background-size:400% 100%;background-position:100% 0;-webkit-mask:url(assets/brillo_gafas.png) center/100% 100% no-repeat;mask:url(assets/brillo_gafas.png) center/100% 100% no-repeat;animation:pj-brillo 2.6s ease-in-out infinite}
+@keyframes pj-risa{0%,100%{transform:translateY(0) rotate(0) scale(1,1)}6%{transform:translateY(2px) rotate(0) scale(1.06,.92)}12%{transform:translateY(-12px) rotate(-5deg) scale(.96,1.06)}18%{transform:translateY(1px) rotate(3deg) scale(1.05,.94)}24%{transform:translateY(-10px) rotate(-4deg) scale(.97,1.05)}30%{transform:translateY(1px) rotate(3deg) scale(1.05,.95)}36%{transform:translateY(-8px) rotate(-3deg) scale(.98,1.04)}42%{transform:translateY(0) rotate(2deg) scale(1.03,.97)}50%{transform:translateY(-3px) rotate(0) scale(1,1)}60%{transform:translateY(0) rotate(0) scale(1.01,.99)}}
+@keyframes pj-brillo{0%,45%{background-position:100% 0}75%,100%{background-position:0% 0}}
+@media (prefers-reduced-motion:reduce){.pj-mueve,.pj-brillo{animation:none}}
 .aviso{border-radius:22px;padding:12px 14px;display:flex;align-items:center;gap:12px}
 .aviso .cara{width:58px}
 .aviso p{margin:0;flex:1;font-size:14px;font-weight:700}
@@ -90,7 +98,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .cuanto{position:relative;border-radius:26px;padding:18px 18px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .cuanto input{width:100%;background:none;border:0;text-align:center;font:800 40px/1.1 Unbounded,sans-serif;color:#fff;padding:0}
 .cuanto input::placeholder{color:rgba(255,255,255,.5)}
-.cuanto .prev{order:-1;width:120px;margin-bottom:4px}
+.cuanto .prev{order:-1;width:240px;margin:-18px 0 -8px}
 .cuanto .prevtxt{font-size:12px;font-weight:700;color:var(--hielo);min-height:16px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{font-size:14px;font-weight:800;padding:9px 14px;border-radius:999px;background:var(--caja);border:1.5px solid var(--borde);cursor:pointer;color:#fff}
