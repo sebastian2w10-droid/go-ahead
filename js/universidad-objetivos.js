@@ -15,6 +15,7 @@ window.GAExtras = function (h) {
     chk: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1951FC" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     chkS: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1951FC" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     flechaB: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+    reloj: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#CBE9FD" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     basura: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'
   };
   const masTop = (accion, label) => `<button class="volver box" data-x="${accion}" aria-label="${label}">${ICX.mas('#CBE9FD')}</button>`;
@@ -27,6 +28,7 @@ window.GAExtras = function (h) {
   const colorDe = m => 'c' + ((Math.max(0, U.materias.indexOf(m)) % 4) + 1);
   const agregarMateria = m => { m = (m || '').trim(); if (m && !U.materias.includes(m)) U.materias.push(m); return m; };
   const aMin = t => { const [a, b] = String(t || '0:0').split(':').map(Number); return a * 60 + (b || 0); };
+  const rango = (a, b) => a ? (b ? `${hora(a)} a ${hora(b)}` : hora(a)) : '';
   const hora = t => { const m = aMin(t); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
 
   // hábitos
@@ -79,8 +81,9 @@ window.GAExtras = function (h) {
       U.entregas.forEach(e => { if (e.recordar && !e.hecha && e.fecha) { const d = deIso(sumaDias(e.fecha, -1)); d.setHours(19, 0, 0, 0); out.push({ key: 'e' + e.id + e.fecha, at: d.getTime(), titulo: 'Mañana entrego: ' + e.nombre, cuerpo: e.materia ? e.materia + ' · ¡a darle!' : '¡A darle!', ir: 'universidad' }); } });
       for (let k = 0; k < 3; k++) {
         const f = sumaDias(h, k);
-        O.objetivos.forEach(o => { if (o.recordar && tocaHoy(o, f) && !hecho(o, f)) { const d = deIso(f); const [a, b] = (o.hora || '06:00').split(':').map(Number); d.setHours(a, b || 0, 0, 0); out.push({ key: 'o' + o.id + f, at: d.getTime(), titulo: o.nombre, cuerpo: 'Hoy me toca. ¡Voy por esto!', ir: 'objetivos' }); } });
+        O.objetivos.forEach(o => { if (o.recordar && tocaHoy(o, f) && !hecho(o, f)) { const d = deIso(f); const [a, b] = (o.hora || '06:00').split(':').map(Number); d.setHours(a, b || 0, 0, 0); out.push({ key: 'o' + o.id + f, at: d.getTime(), titulo: o.nombre, cuerpo: (o.hasta ? 'De ' + rango(o.hora, o.hasta) + '. ' : '') + '¡Voy por esto!', ir: 'objetivos' }); } });
       }
+      O.pendientes.forEach(p => { if (!p.hecho && p.fecha && p.desde) { const d = deIso(p.fecha); const [a, b] = p.desde.split(':').map(Number); d.setHours(a, b || 0, 0, 0); out.push({ key: 'p' + p.id + p.fecha + p.desde, at: d.getTime(), titulo: 'Pendiente: ' + p.texto, cuerpo: p.hasta ? 'De ' + rango(p.desde, p.hasta) : 'Es ahora', ir: 'objetivos' }); } });
       return out;
     }
     async function mostrar(a) {
@@ -251,11 +254,11 @@ window.GAExtras = function (h) {
         <div style="display:flex;flex-direction:column;gap:6px"><span class="u" style="font-weight:800;font-size:18px;line-height:1.15">¡Lo estoy logrando!</span><span style="font-size:13px;font-weight:600;color:#CBE9FD">objetivos cumplidos este mes</span>
           <button data-ir="semana" style="background:none;border:0;padding:0;font-size:13px;font-weight:800;color:#fff;display:flex;align-items:center;gap:4px;cursor:pointer">Ver mi semana${ICX.flechaB}</button></div></div>
       <h2 class="sec">Para hoy</h2>
-      ${hoyL.length ? `<div style="display:flex;flex-direction:column;gap:10px">${hoyL.map(o => `<div class="fila-x box"><button class="chk ${hecho(o, h) ? 'on' : ''}" data-x="habito" data-id="${o.id}" aria-label="${hecho(o, h) ? 'Desmarcar' : 'Marcar como cumplido'}">${hecho(o, h) ? ICX.chk : ''}</button><button class="t" data-x="verObj" data-id="${o.id}" style="background:none;border:0;padding:0;text-align:left;color:#fff;cursor:pointer"><b>${esc(o.nombre)}</b><span>${o.dias.every(Boolean) ? 'Todos los días' : o.dias.map((v, i) => v ? CORTO[i] : '').filter(Boolean).join(', ')}</span></button><span class="tag">Hábito</span></div>`).join('')}</div>`
+      ${hoyL.length ? `<div style="display:flex;flex-direction:column;gap:10px">${hoyL.map(o => `<div class="fila-x box"><button class="chk ${hecho(o, h) ? 'on' : ''}" data-x="habito" data-id="${o.id}" aria-label="${hecho(o, h) ? 'Desmarcar' : 'Marcar como cumplido'}">${hecho(o, h) ? ICX.chk : ''}</button><button class="t" data-x="verObj" data-id="${o.id}" style="background:none;border:0;padding:0;text-align:left;color:#fff;cursor:pointer"><b>${esc(o.nombre)}</b><span>${o.recordar && o.hora ? rango(o.hora, o.hasta) + ' · ' : ''}${o.dias.every(Boolean) ? 'Todos los días' : o.dias.map((v, i) => v ? CORTO[i] : '').filter(Boolean).join(', ')}</span></button><span class="tag">Hábito</span></div>`).join('')}</div>`
         : '<p class="lbl" style="margin:0;font-weight:600">Hoy no tengo hábitos. Agrega uno con "Nuevo objetivo".</p>'}
-      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><h2 class="sec">Pendientes</h2><span class="lbl" style="font-weight:600">Lo marco y desaparece</span></div>
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><h2 class="sec">Pendientes</h2><span class="lbl" style="font-weight:600">Toca uno para ponerle hora</span></div>
       <form class="box pend-add" data-xform="pend"><input id="pendTxt" maxlength="80" autocomplete="off" placeholder="Anotar un pendiente…" aria-label="Anotar un pendiente"><button type="submit" aria-label="Agregar pendiente">${ICX.mas('#1951FC')}</button></form>
-      ${O.pendientes.length ? `<div class="lista box">${O.pendientes.map(p => `<div class="item pend-it ${p.hecho ? 'hecho' : ''}"><button class="chk ${p.hecho ? 'on' : ''}" data-x="pendHecho" data-id="${p.id}" aria-label="Marcar como hecho">${p.hecho ? ICX.chk : ''}</button><b>${esc(p.texto)}</b>${p.hecho ? '<span class="lbl">¡Hecho!</span>' : ''}</div>`).join('')}</div>` : ''}
+      ${O.pendientes.length ? `<div class="lista box">${O.pendientes.map(p => `<div class="item pend-it ${p.hecho ? 'hecho' : ''}"><button class="chk ${p.hecho ? 'on' : ''}" data-x="pendHecho" data-id="${p.id}" aria-label="Marcar como hecho">${p.hecho ? ICX.chk : ''}</button><button class="t" data-x="pendEditar" data-id="${p.id}" style="background:none;border:0;padding:0;text-align:left;color:#fff;cursor:pointer"><b>${esc(p.texto)}</b>${p.fecha && p.desde ? `<span>${p.fecha === h ? 'Hoy' : p.fecha === sumaDias(h, 1) ? 'Mañana' : corto(p.fecha)} · ${rango(p.desde, p.hasta)}</span>` : ''}</button>${p.hecho ? '<span class="lbl">¡Hecho!</span>' : `<button class="reloj" data-x="pendEditar" data-id="${p.id}" aria-label="Ponerle hora">${p.desde ? '' : ICX.reloj}</button>`}</div>`).join('')}</div>` : ''}
       <h2 class="sec">A largo plazo</h2>
       ${largos.length ? `<div style="display:flex;flex-direction:column;gap:10px">${largos.map(o => `<button class="fila-x box" data-x="verObj" data-id="${o.id}" style="flex-direction:column;align-items:stretch;gap:8px;color:#fff;cursor:pointer;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:15px;font-weight:800">${esc(o.nombre)}</b>${o.fecha ? `<span class="tag">${MES3[deIso(o.fecha).getMonth()]}</span>` : ''}</div><div class="barra-p" style="height:8px"><div style="width:${o.progreso || 0}%"></div></div></button>`).join('')}</div>`
         : '<p class="lbl" style="margin:0;font-weight:600">Aquí van las metas grandes, como terminar un curso.</p>'}
@@ -268,13 +271,14 @@ window.GAExtras = function (h) {
       <div class="campo box"><input id="obNombre" maxlength="80" placeholder="Ej: Leer 20 minutos" value="${esc(f.nombre)}" aria-label="Mi objetivo"></div>
       <div class="seg box" style="grid-template-columns:1fr 1fr" role="tablist"><button role="tab" class="${f.tipo === 'habito' ? 'on' : ''}" aria-selected="${f.tipo === 'habito'}" data-x="obTipo" data-t="habito">Hábito</button><button role="tab" class="${f.tipo === 'largo' ? 'on' : ''}" aria-selected="${f.tipo === 'largo'}" data-x="obTipo" data-t="largo">A largo plazo</button></div>
       ${f.tipo === 'habito' ? `<span class="sec">¿Qué días?</span><div class="dias-sel">${LETRA.map((d, i) => `<button class="${f.dias[i] ? 'on' : ''}" data-x="obDia" data-i="${i}" aria-pressed="${f.dias[i]}" aria-label="${LARGO[i]}">${d}</button>`).join('')}</div>
-        <div class="lista box"><button class="item interruptor ${f.recordar ? 'on' : ''}" data-x="obRecordar" aria-pressed="${!!f.recordar}"><div class="t"><b>Recordarme</b><span>Los días que me toca, a esta hora</span></div><span class="sw"></span></button>${f.recordar ? `<div class="item" style="cursor:default"><label class="t" for="obHora"><b>Hora</b></label><input id="obHora" type="time" value="${f.hora || '06:00'}" style="background:none;border:0;color:#fff;font-weight:800;font-size:15px;color-scheme:dark"></div>` : ''}</div>`
+        <div class="lista box"><button class="item interruptor ${f.recordar ? 'on' : ''}" data-x="obRecordar" aria-pressed="${!!f.recordar}"><div class="t"><b>Recordarme</b><span>Me avisa a la hora de empezar</span></div><span class="sw"></span></button>${f.recordar ? `<div class="item" style="cursor:default"><label class="t" for="obHora"><b>Desde</b></label><input id="obHora" class="in-hora" type="time" value="${f.hora || '06:00'}"></div><div class="item" style="cursor:default"><label class="t" for="obHasta"><b>Hasta</b><span>Opcional</span></label><input id="obHasta" class="in-hora" type="time" value="${f.hasta || ''}"></div>` : ''}</div>`
         : `<span class="sec">¿Para cuándo?</span><div class="campo box">${IC.cal}<input id="obFecha" type="date" value="${f.fecha || ''}" aria-label="¿Para cuándo?"></div>
            ${editar ? `<span class="sec">¿Cuánto llevo?</span><div class="campo box" style="gap:14px"><input id="obProg" type="range" min="0" max="100" step="5" value="${f.progreso || 0}" aria-label="Cuánto llevo" style="flex:1;accent-color:#fff"><b class="u" id="obProgTxt" style="width:52px;text-align:right">${f.progreso || 0}%</b></div>` : ''}`}`;
   }
   function enlazarForm(f) {
     const n = document.getElementById('obNombre'); n.addEventListener('input', e => f.nombre = e.target.value);
     const ho = document.getElementById('obHora'); if (ho) ho.addEventListener('change', e => f.hora = e.target.value || '06:00');
+    const ha = document.getElementById('obHasta'); if (ha) ha.addEventListener('change', e => f.hasta = e.target.value || '');
     const fe = document.getElementById('obFecha'); if (fe) fe.addEventListener('change', e => f.fecha = e.target.value);
     const pr = document.getElementById('obProg'); if (pr) pr.addEventListener('input', e => { f.progreso = +e.target.value; document.getElementById('obProgTxt').textContent = f.progreso + '%'; });
   }
@@ -329,19 +333,24 @@ window.GAExtras = function (h) {
     return `<div class="pantalla" style="overflow:hidden">${conf}
       <div class="centro" style="position:relative"><div class="dios-cara" id="cCel" style="width:240px;transform:rotate(-6deg)"></div>
         <h1 class="u" style="margin:0;font-weight:800;font-size:40px;line-height:1.05">¡LO<br>LOGRÉ!</h1>
-        <span style="font-size:16px;font-weight:700;color:#CBE9FD">${esc(c.nombre)} cumplido</span>
+        <span style="font-size:16px;font-weight:700;color:#CBE9FD">${esc(c.nombre)} ${c.que || 'cumplido'}</span>
         ${c.extra ? `<span class="box" style="border-radius:999px;padding:10px 18px;font-family:Unbounded,sans-serif;font-weight:700;font-size:14px">${c.extra}</span>` : ''}</div>
       <button class="btn" style="margin-top:auto" data-x="aSeguir">¡A seguir!</button></div>`;
   };
   P.celebracion.despues = () => { const e = document.getElementById('cCel'); if (e) window.CaraRisa(e); };
 
-  function celebrar(nombre, extra) { vista.celebra = { nombre, extra }; ir('celebracion'); }
+  function celebrar(nombre, extra, que) { vista.celebra = { nombre, extra, que: que || 'cumplido' }; ir('celebracion'); }
 
   // ---------------- Acciones ----------------
   async function click(d) {
     const x = d.x, h = hoyIso();
     const ent = () => U.entregas.find(e => e.id === d.id), obj = () => O.objetivos.find(o => o.id === d.id);
-    if (x === 'entregaHecha') { const e = ent(); if (e) { e.hecha = !e.hecha; gU(); if (e.hecha) toast('¡Entrega lista!'); } return rerender(); }
+    if (x === 'entregaHecha') {
+      const e = ent(); if (!e) return rerender();
+      e.hecha = !e.hecha; gU(); if (!e.hecha) return rerender();
+      const lun = lunesDe(h), dom = sumaDias(lun, 6), sem = U.entregas.filter(k => k.fecha >= lun && k.fecha <= dom);
+      return celebrar(e.nombre, sem.includes(e) ? `${sem.filter(k => k.hecha).length} de ${sem.length} listas esta semana` : '¡Entrega lista!', 'entregado');
+    }
     if (x === 'entregaEditar') { const e = ent(); if (e) editarEntrega(e); return; }
     if (x === 'neRecordar') { if (!vista.ne.recordar && !(await Avisos.permiso())) return; vista.ne.recordar = !vista.ne.recordar; return rerender(); }
     if (x === 'obRecordar') { const f2 = location.hash === '#nuevoObjetivo' ? vista.no : vista.eo; if (!f2.recordar && !(await Avisos.permiso())) return; f2.recordar = !f2.recordar; return rerender(); }
@@ -372,6 +381,21 @@ window.GAExtras = function (h) {
       setTimeout(() => { O.pendientes = O.pendientes.filter(k => k !== p); gO(); rerender(); }, 900);
       return;
     }
+    if (x === 'pendEditar') {
+      const p = O.pendientes.find(k => k.id === d.id); if (!p || p.hecho) return;
+      const r = await pedir({ titulo: 'Mi pendiente', borrar: true, boton: 'Guardar', campos: [
+        { name: 'texto', label: '¿Qué tengo que hacer?', value: p.texto },
+        { name: 'fecha', label: '¿Qué día?', type: 'date', value: p.fecha || h },
+        { name: 'desde', label: 'Desde (me avisa a esta hora)', type: 'time', value: p.desde || '', req: false },
+        { name: 'hasta', label: 'Hasta (opcional)', type: 'time', value: p.hasta || '', req: false }] });
+      if (!r) return;
+      if (r === 'borrar') { O.pendientes = O.pendientes.filter(k => k !== p); gO(); toast('Pendiente borrado'); return rerender(); }
+      if (r.hasta && !r.desde) { toast('Pon primero la hora de inicio'); return; }
+      if (r.hasta && r.hasta <= r.desde) { toast('La hora de fin debe ser después de la de inicio'); return; }
+      if (r.desde) await Avisos.permiso(); // sin permiso se guarda igual, solo que no avisa
+      Object.assign(p, { texto: r.texto.trim() || p.texto, fecha: r.desde ? (r.fecha || h) : '', desde: r.desde || '', hasta: r.hasta || '' }); gO();
+      toast(p.desde ? 'Te aviso a las ' + hora(p.desde) : 'Guardado'); return rerender();
+    }
     if (x === 'objNuevo') { vista.no = null; return ir('nuevoObjetivo'); }
     const f = vista.no && (location.hash === '#nuevoObjetivo') ? vista.no : vista.eo;
     if (x === 'obTipo') { f.tipo = d.t; return rerender(); }
@@ -379,10 +403,10 @@ window.GAExtras = function (h) {
     if (x === 'obCrear' || x === 'obGuardar') {
       if (!f.nombre.trim()) { toast('Escribe tu objetivo'); return; }
       if (f.tipo === 'habito' && !f.dias.some(Boolean)) { toast('Elige al menos un día'); return; }
-      if (x === 'obCrear') { O.objetivos.push({ id: uid(), nombre: f.nombre.trim(), tipo: f.tipo, dias: f.dias, fecha: f.fecha || '', progreso: 0, hechos: {}, creado: h, recordar: !!f.recordar, hora: f.hora || '06:00' }); gO(); vista.no = null; toast('¡Voy por esto!'); return ir('back'); }
+      if (x === 'obCrear') { O.objetivos.push({ id: uid(), nombre: f.nombre.trim(), tipo: f.tipo, dias: f.dias, fecha: f.fecha || '', progreso: 0, hechos: {}, creado: h, recordar: !!f.recordar, hora: f.hora || '06:00', hasta: f.recordar && f.hasta && f.hasta > (f.hora || '06:00') ? f.hasta : '' }); gO(); vista.no = null; toast('¡Voy por esto!'); return ir('back'); }
       const o = O.objetivos.find(k => k.id === f.id); if (!o) return;
       const antes = o.progreso || 0;
-      Object.assign(o, { nombre: f.nombre.trim(), tipo: f.tipo, dias: f.dias, fecha: f.fecha || '', progreso: f.progreso || 0, recordar: !!f.recordar, hora: f.hora || '06:00' }); gO(); vista.eo = null;
+      Object.assign(o, { nombre: f.nombre.trim(), tipo: f.tipo, dias: f.dias, fecha: f.fecha || '', progreso: f.progreso || 0, recordar: !!f.recordar, hora: f.hora || '06:00', hasta: f.recordar && f.hasta && f.hasta > (f.hora || '06:00') ? f.hasta : '' }); gO(); vista.eo = null;
       if (o.tipo === 'largo' && o.progreso >= 100 && antes < 100) return celebrar(o.nombre, '¡Meta grande cumplida!');
       toast('Cambios guardados'); return ir('back');
     }
