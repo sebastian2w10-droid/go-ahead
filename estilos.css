@@ -203,3 +203,5 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .confeti{position:absolute;border-radius:3px;opacity:.9;animation:confeti 1.4s ease-out both;pointer-events:none}
 @keyframes confeti{from{opacity:0;translate:0 -40px}to{opacity:.9;translate:0 0}}
 @media (prefers-reduced-motion:reduce){.confeti{animation:none}}
+.in-hora{background:none;border:0;color:#fff;font-weight:800;font-size:15px;color-scheme:dark}
+.reloj{width:36px;height:36px;flex:none;border-radius:50%;border:0;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
